@@ -1,0 +1,89 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>منصتي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--t:#0F766E}
+*{box-sizing:border-box}body{font-family:Cairo,system-ui,sans-serif;max-width:640px;margin:auto;padding:16px;line-height:1.7}
+h1{color:var(--t)}form,.card{border:1px solid #8886;border-radius:12px;padding:14px;margin:12px 0}
+input,select,button{font:inherit;width:100%;padding:10px;margin:5px 0;border-radius:8px;border:1px solid #8888}
+button{background:var(--t);color:#fff;border:0;cursor:pointer}input[type=checkbox]{width:auto}iframe{width:100%;aspect-ratio:16/9;border:0}
+.v{position:relative;overflow:hidden}.v span{position:absolute;pointer-events:none;color:#fff;background:#0007;padding:2px 6px;white-space:nowrap;animation:m 25s linear infinite alternate}@keyframes m{0%{top:5%;right:0}50%{top:75%;right:45%}100%{top:30%;right:20%}}
+#cards{display:flex;flex-wrap:wrap;gap:3mm}.k{width:85mm;height:54mm;border:1px dashed #888;padding:4mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center;break-inside:avoid}.k code{font-size:18px;border:1px solid;padding:3mm}
+@media print{:root{color-scheme:light}body{max-width:none;padding:0}body *{visibility:hidden}#cards,#cards *{visibility:visible}#cards{position:absolute;top:0;right:0;width:100%}}
+
+:root{--bg:#F8FAF9;--card:#fff;--fg:#17201F;--line:#BEC9C6;--a:#F59E0B}
+@media(prefers-color-scheme:dark){:root{--bg:#101615;--card:#19211F;--fg:#E8EFED;--line:#3A4644}}
+@media screen{body{background:var(--bg);color:var(--fg);max-width:760px}
+h1{background:var(--card);border-bottom:1px solid var(--line);margin:-16px -16px 16px;padding:12px 16px;font-size:22px}
+form,.card{background:var(--card);border:1px solid var(--line);box-shadow:0 1px 3px #0001}
+input,select,textarea{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px}
+#out:empty{display:none}h3{margin:4px 0 10px}button{font-weight:600}
+nav{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
+nav button{width:auto;white-space:nowrap;background:var(--card);color:var(--fg);border:1px solid var(--line)}
+nav button.on{background:var(--t);color:#fff;border-bottom:3px solid var(--a)}}
+</style><body><h1>منصتي</h1><div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const grades=`<select name="grade"><option value="1">أولى ثانوي<option value="2">تانية ثانوي<option value="3">تالتة ثانوي</select>`
+let log='',autoOn=false
+const inp=(n,p,t='text')=>`<input name="${n}" placeholder="${p}" type="${t}">`
+const form=(a,title,body,btn)=>`<form data-a="${a}"><h3>${title}</h3>${body}<button>${btn}</button></form>`
+async function call(a,d={}){const r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function show(){
+ let h
+ try{h=await call('home')}catch{
+  const p=await call('public'),gn=['','أولى','تانية','تالتة']
+  $('#app').innerHTML=(p.intro?`<div class="card" style="white-space:pre-wrap">${e(p.intro)}</div>`:'')+
+  p.plans.map(x=>`<div class="card"><h3>${e(x.title)}</h3>${gn[x.grade]} ثانوي — ${x.price} ج.م</div>`).join('')+
+  p.free.map(x=>`<div class="card"><h3>حصة مجانية: ${e(x.title)}</h3><p>${gn[x.grade]} ثانوي</p><iframe src="${e(x.video)}" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe></div>`).join('')+form('login','تسجيل الدخول',inp('phone','رقم الموبايل','tel')+inp('password','كلمة المرور','password'),'دخول')+
+  form('register','حساب طالب جديد',inp('name','الاسم ثلاثي')+inp('phone','موبايل الطالب','tel')+inp('parent','موبايل ولي الأمر','tel')+inp('gov','المحافظة')+grades+inp('nid','الرقم القومي (تالتة ثانوي بس)')+inp('password','كلمة المرور','password'),'إنشاء الحساب');return}
+ let o=`<p>أهلًا ${e(h.name)}</p><button data-a="logout">تسجيل خروج</button>`
+ const vid=l=>l.video?`<div class="v"><iframe src="${e(l.video)}" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe><span>${e(h.name)} ${e(h.phone)}</span></div>`:l.views_left!=null&&l.open?`<p>باقي ${l.views_left} مشاهدات</p>`+(l.views_left?`<div id="w${l.id}"><button data-a="watch" data-lesson="${l.id}">شاهد</button></div>`:''):`<p>🔒 ${l.wait?'انجح في امتحان الحصة اللي قبلها':'محتاجة كود أو دفع'}</p>`+(l.wait?'':l.pending?'<p>⏳ طلب الدفع تحت المراجعة</p>':l.price?form('pay',`ادفع ${l.price} ج.م`,`<p>حوّل على: ${e(h.numbers)}</p><input type="hidden" name="lesson" value="${l.id}"><select name="method"><option>InstaPay<option>Vodafone Cash</select>`+inp('sender','حولت من رقم أو حساب')+'<input type="file" name="img" accept="image/png,image/jpeg" required>','إرسال'):'')
+ const exam=l=>{const x=l.exam;if(!x||!l.open)return '';if(x.passed)return `<p>✅ نجحت: ${x.best}%</p>`;if(x.waiting)return '<p>⏳ الامتحان مستني التصحيح</p>';if(!x.q.length)return '<p>خلصت المحاولات، المدرس يقدر يفتحها</p>'
+  return form('submit',`امتحان الحصة (باقي ${x.left} محاولات)`,`<input type="hidden" name="lesson" value="${l.id}">`+x.q.map((q,i)=>`<p><b>${e(q.t)}</b></p>`+(q.o.length?'':`<textarea name="q${i}" rows="4" maxlength="3000" style="width:100%;font:inherit" required></textarea>`)+q.o.map((o,j)=>`<label style="display:block"><input type="radio" style="width:auto" name="q${i}" value="${j}" required> ${e(o)}</label>`).join('')).join(''),'تسليم')}
+ if(h.role=='student') o+=form('redeem','تفعيل كود',inp('code','الكود'),'تفعيل')+h.lessons.map(l=>`<div class="card"><h3>${e(l.title)}</h3>${vid(l)}${l.pdf?`<button data-a="getpdf" data-lesson="${l.id}">تحميل ملزمة PDF</button>`:''}${exam(l)}${l.hw?`<p style="white-space:pre-wrap"><b>الواجب:</b> ${e(l.hw.q)}</p>`+(l.hw.done?`<p>${l.hw.done.mark==null?'⏳ مستني التصحيح':'درجتك '+l.hw.done.mark+' من 100 '+e(l.hw.done.note)}</p>`:form('answer','إجابتك',`<input type="hidden" name="lesson" value="${l.id}"><textarea name="answer" rows="5" maxlength="3000" style="width:100%;font:inherit" placeholder="اكتب هنا" required></textarea>`,'تسليم')):''}</div>`).join('')+h.plans.map(p=>`<div class="card"><h3>${e(p.title)}</h3><p>${p.count} حصص — ${p.price} ج.م</p>${p.state=='approved'?'✅ مشترك':p.state?'⏳ تحت المراجعة':form('pay','اشترك',`<p>حوّل على: ${e(h.numbers)}</p><input type="hidden" name="plan" value="${p.id}"><select name="method"><option>InstaPay<option>Vodafone Cash</select>`+inp('sender','حولت من رقم أو حساب')+'<input type="file" name="img" accept="image/png,image/jpeg" required>','إرسال')}</div>`).join('')+h.booklets.map(b=>form('buy',`${e(b.title)} — ${b.price} ج.م`,`<input type="hidden" name="booklet" value="${b.id}">`+inp('address','العنوان بالتفصيل'),'اطلب المذكرة')).join('')+h.orders.map(x=>`<p>${e(x.title)}: ${({new:'تم الطلب',shipped:'في الطريق',delivered:'وصلت'})[x.status]}</p>`).join('')+`<div class="card"><h3>الأوائل</h3>${h.top.map((r,i)=>`<p>${i+1}. ${e(r.name)} — ${r.points}</p>`).join('')}${h.rank?`<b>ترتيبك: ${h.rank}</b>`:''}</div>`
+ else o+=form('apikey','مفتاح Claude API',inp('key','sk-ant-...','password'),'حفظ')+form('chat','المساعد',`<div id="log">${log}</div>`+inp('text','قول للمساعد يعمل إيه')+'<label><input type="checkbox" name="auto"> نفّذ على طول من غير ما تسألني</label>','إرسال')+form('lesson','حصة جديدة',grades+inp('title','عنوان الحصة')+inp('video','رابط تضمين الفيديو https')+'<label><input type="checkbox" name="free"> حصة مجانية</label>','إضافة')+
+  (h.lessons.length?form('codes','أكواد تفعيل',`<select name="lesson">${h.lessons.map(l=>`<option value="${l.id}">${e(l.title)} (صف ${l.grade})`).join('')}${h.plans.map(p=>`<option value="p${p.id}">اشتراك: ${e(p.title)} (صف ${p.grade})`).join('')}</select>`+inp('count','العدد','number'),'توليد')+'<div id="out" class="card"></div>'+form('exam','امتحان حصة',`<select name="lesson">${h.lessons.map(l=>`<option value="${l.id}">${e(l.title)} (صف ${l.grade})`).join('')}</select>`+inp('pass','درجة النجاح %','number')+'<textarea name="text" rows="8" style="width:100%;font:inherit" placeholder="السؤال&#10;اختيار&#10;*الإجابة الصح&#10;&#10;السؤال التاني..."></textarea>','حفظ الامتحان'):'')+
+  form('price','سعر حصة',`<select name="lesson">${h.lessons.map(l=>`<option value="${l.id}">${e(l.title)}`).join('')}</select>`+inp('price','السعر بالجنيه','number'),'حفظ')+form('plan','اشتراك شهر أو كورس',grades+inp('title','مثلًا: شهر أكتوبر')+inp('price','السعر','number'),'إنشاء')+(h.plans.length&&h.lessons.length?form('plan_add','إضافة حصة لاشتراك',`<select name="plan">${h.plans.map(p=>`<option value="${p.id}">${e(p.title)} (صف ${p.grade})`).join('')}</select><select name="lesson">${h.lessons.map(l=>`<option value="${l.id}">${e(l.title)} (صف ${l.grade})`).join('')}</select>`,'إضافة'):'')+form('duration','مدة الصلاحية',`<select name="item">${h.lessons.map(l=>`<option value="${l.id}">${e(l.title)}`).join('')}${h.plans.map(p=>`<option value="p${p.id}">اشتراك: ${e(p.title)}`).join('')}</select>`+inp('days','عدد الأيام','number'),'حفظ')+form('intro','تعريف الصفحة الرئيسية',`<textarea name="text" rows="4" style="width:100%;font:inherit" placeholder="عن المدرس والكورسات"></textarea>`,'حفظ')+form('numbers','أرقام التحويل',`<input name="numbers" value="${e(h.numbers)}">`,'حفظ')+
+  '<h3>طلبات الدفع</h3>'+h.pays.map(p=>`<div class="card">${e(p.name)} — ${e(p.title)}<br>${p.price} ج.م — ${e(p.method)} — ${e(p.sender)}<img src="${e(p.img)}" style="max-width:100%"><button data-a="decide" data-id="${p.id}" data-status="approved">قبول</button><button data-a="decide" data-id="${p.id}" data-status="rejected">رفض</button></div>`).join('')+form('assistant','مساعد جديد',inp('name','الاسم')+inp('phone','الموبايل','tel')+inp('password','كلمة المرور','password')+['payments:الدفع','students:الطلاب','content:المحتوى'].map(p=>{const[k,v]=p.split(':');return `<label><input type="checkbox" name="${k}"> ${v}</label> `}).join(''),'إضافة')+
+  (h.assistants||[]).map(a=>`<div class="card">${e(a.name)} — ${e(a.phone)}<button data-a="remove_assistant" data-id="${a.id}">حذف المساعد</button></div>`).join('')+
+  (h.lessons.length?form('pdf','ملزمة PDF',`<select name="lesson">${h.lessons.map(l=>`<option value="${l.id}">${e(l.title)} (صف ${l.grade})`).join('')}</select><input type="file" name="file" accept="application/pdf" required>`,'رفع'):'')+(h.lessons.length?form('homework','واجب مقالي',`<select name="lesson">${h.lessons.map(l=>`<option value="${l.id}">${e(l.title)} (صف ${l.grade})`).join('')}</select>`+'<textarea name="text" rows="5" maxlength="3000" style="width:100%;font:inherit" placeholder="أسئلة الواجب" required></textarea>','حفظ'):'')+
+  h.answers.map(a=>form('mark',`تصحيح: ${e(a.name)} — ${e(a.title)}`,`<p style="white-space:pre-wrap">${e(a.q)}</p><p style="white-space:pre-wrap">${e(a.answer)}</p><input type="hidden" name="id" value="${a.id}">`+inp('mark','الدرجة من 100','number')+inp('note','ملاحظة'),'حفظ الدرجة')).join('')+form('booklet','مذكرة جديدة',grades+inp('title','اسم المذكرة')+inp('price','السعر','number'),'إضافة')+(h.orders||[]).map(x=>`<div class="card">${e(x.name)} — ${e(x.phone)}<br>${e(x.title)} — ${x.price} ج.م<br>${e(x.address)}<button data-a="order" data-id="${x.id}" data-status="shipped">اتشحنت</button><button data-a="order" data-id="${x.id}" data-status="delivered">وصلت</button></div>`).join('')+'<h3>الطلاب</h3>'+h.students.map(s=>`<div class="card"><b>${e(s.name)}</b> — صف ${s.grade}<br>${e(s.phone)} ${s.nid_last?'— قومي ••••'+e(s.nid_last):''}<br><a target="_blank" href="https://wa.me/2${e(s.parent)}?text=${encodeURIComponent(s.report)}">ابعت التقرير لولي الأمر</a>${s.online?`<button data-a="kick" data-id="${s.id}">تسجيل خروج للطالب</button>`:''}${h.role=='teacher'?form('grant','إعفاء (فتح ببلاش)',`<input type="hidden" name="id" value="${s.id}"><select name="item">${h.lessons.filter(l=>l.grade==s.grade).map(l=>`<option value="${l.id}">${e(l.title)}`).join('')}${h.plans.filter(p=>p.grade==s.grade).map(p=>`<option value="p${p.id}">اشتراك: ${e(p.title)}`).join('')}</select>`,'إعفاء')+form('discount','خصم ثابت %',`<input type="hidden" name="id" value="${s.id}">`+inp('pct','من 0 إلى 90','number'),'حفظ'):''}${form('setpass','باسورد جديد',`<input type="hidden" name="id" value="${s.id}">`+inp('password','8 حروف على الأقل'),'تغيير')}${s.stuck.map(x=>`<button data-a="reset" data-id="${s.id}" data-lesson="${x.id}">فتح محاولات: ${e(x.title)}</button>`).join('')}</div>`).join('')
+ who=h.name+' '+(h.phone||'')
+ if(h.role=='student')o+=(h.notices||[]).map(n=>`<div class="card">🔔 ${e(n)}</div>`).join('')
+ else o+=h.essays.map(x=>form('essay',`مقالي: ${e(x.name)} — ${e(x.title)}`,`<p style="white-space:pre-wrap">${e(x.text)}</p><input type="hidden" name="id" value="${x.id}">`+inp('mark','درجة المقالي من 100','number'),'حفظ')).join('')+form('limit','عدد مرات المشاهدة',`<select name="lesson">${h.lessons.map(l=>`<option value="${l.id}">${e(l.title)}`).join('')}</select>`+inp('n','العدد','number'),'حفظ')+form('mypass','تغيير كلمة المرور بتاعتك',inp('password','8 حروف على الأقل','password'),'تغيير')
+ $('#app').innerHTML=o
+ if(h.role=='assistant')document.querySelectorAll('[data-a]').forEach(x=>{if(x.dataset.a!='logout'&&!h.can.includes(x.dataset.a))x.remove()})
+ if($('[name=auto]'))$('[name=auto]').checked=autoOn
+ tabs(h.role)
+}
+let tab='',who=''
+function tabs(role){
+ const app=$('#app'),groups={}
+ const map={chat:'المساعد',apikey:'الإعدادات',mypass:'الإعدادات',essay:'التصحيح',limit:'المحتوى',intro:'الإعدادات',duration:'الدفع',numbers:'الإعدادات',assistant:'الإعدادات',remove_assistant:'الإعدادات',decide:'الدفع',codes:'الدفع',price:'الدفع',plan:'الدفع',plan_add:'الدفع',booklet:'المذكرات',order:'المذكرات',buy:'المذكرات',redeem:'الاشتراكات',kick:'الطلاب',grant:'الطلاب',setpass:'الطلاب',discount:'الطلاب',lesson:'المحتوى',exam:'المحتوى',homework:'المحتوى',pdf:'المحتوى',mark:'التصحيح'}
+ const top=[...app.children].slice(0,2)
+ for(const el of [...app.children].slice(2)){
+  if(el.tagName=='H3'){el.remove();continue}
+  let g
+  if(role=='student'){g=el.textContent.startsWith('🔔')?'الإشعارات':el.querySelector('[name=plan]')||el.textContent.includes('حصص —')?'الاشتراكات':el.querySelector('h3')?.textContent=='الأوائل'?'الأوائل':el.tagName=='P'?'المذكرات':map[el.dataset.a]||'الحصص'}
+  else g=el.querySelector('a[href^="https://wa.me"]')?'الطلاب':map[el.dataset.a||el.querySelector('[data-a]')?.dataset.a]||'المحتوى'
+  ;(groups[g]??=[]).push(el)
+ }
+ const names=Object.keys(groups).sort((a,b)=>(b=='الحصص')-(a=='الحصص'));if(!names.length)return
+ if(!groups[tab])tab=names[0]
+ const nav=document.createElement('nav')
+ const draw=()=>{names.forEach(n=>groups[n].forEach(x=>x.hidden=n!=tab));[...nav.children].forEach(b=>b.className=b.textContent==tab?'on':'')}
+ names.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{tab=n;draw()};nav.append(b)})
+ top[1].after(nav);draw()
+}
+async function run(a,d,f){try{if(d.file)d.file=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(d.file)});if(d.img)d.img=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(d.img)});const j=await call(a,d);if(j.codes){const s=f.querySelector('select');const name=s.options[s.selectedIndex].text
+ $('#out').innerHTML='<button type="button" onclick="print()">اطبع الكروت</button><div id="cards">'+j.codes.map(c=>`<div class="k"><b>منصتي</b><span>${e(name)}</span><small>اخدش واكتب الكود في المنصة</small><code dir="ltr">${e(c)}</code></div>`).join('')+'</div>';return}if(j.data){const x=document.createElement('a');x.href=j.data;x.download='lesson.pdf';x.click();return}if(j.video){const w=$('#w'+d.lesson);w.innerHTML=`<div class="v"><iframe src="${e(j.video)}" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe><span></span></div>`;w.querySelector('span').textContent=who;return}if(j.waiting)alert('اتسلم، مستني التصحيح');if(j.pct!=null)alert('درجتك '+j.pct+'%');if(a=='chat'){log+=`<p><b>${e(d.text)}</b></p><p style="white-space:pre-wrap">${e(j.reply)}</p>`
+ log+=j.done.map(x=>`<p>✅ ${e(x)}</p>`).join('')
+ log+=j.links.map(l=>`<p>${e(l.name)}: ${e(l.text)}<br><a target="_blank" href="${e(l.url)}">ابعت على واتساب</a></p>`).join('')
+ log+=j.actions.map(x=>`<div class="card">${e(x.name)}<pre style="white-space:pre-wrap">${e(JSON.stringify(x.args,null,1))}</pre><button type="button" data-a="approve" data-id="${e(x.id)}">موافق، نفّذ</button></div>`).join('')}
+ if(a=='chat')autoOn=!!d.auto
+ if(a=='approve'){log=log.replace(new RegExp('<button type="button" data-a="approve" data-id="'+d.id+'">[^<]*</button>'),'✅ اتنفذ')}
+ if(a=='register'){alert('تم، سجّل الدخول');f.reset();return}show()}catch(x){alert(x.message)}}
+document.onsubmit=v=>{v.preventDefault();run(v.target.dataset.a,Object.fromEntries(new FormData(v.target)),v.target)}
+document.onclick=v=>{const b=v.target.closest('button[data-a]');if(b)run(b.dataset.a,{...b.dataset})}
+show()
+</script></body></html>

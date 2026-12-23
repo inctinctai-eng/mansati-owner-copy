@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: mansati-owner-copy
+    runtime: python
+    plan: free
+    buildCommand: "echo no build needed"
+    startCommand: "python app.py"
+    envVars:
+      - key: DB
+        value: /tmp/data.db
+      - key: PYTHON_VERSION
+        value: 3.11.9
